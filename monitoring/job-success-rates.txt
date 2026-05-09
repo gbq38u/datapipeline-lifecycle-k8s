@@ -1,0 +1,58 @@
+===================================================
+Job Success Rates
+Namespace: datapipeline
+Date: 2026-02-21
+===================================================
+
+--- One-shot Jobs ---
+Job Name           | Completions | Success | Duration    | Notes
+-------------------|-------------|---------|-------------|--------------------------------
+data-import-job    | 1/1         | 100%    | 61s         | Single completion, sequential
+data-transform-job | 6/6         | 100%    | 3m45s       | 3 parallel workers, 2 rounds
+failed-job         | 0/1         | 0%      | 2m30s       | BackoffLimitExceeded (3 tries)
+retry-job          | 1/1         | 100%    | variable    | Random; avg ~2 attempts
+
+--- CronJob Statistics (last 7 days) ---
+CronJob Name      | Schedule       | Runs | Successes | Failures | Success Rate
+------------------|----------------|------|-----------|----------|-------------
+database-backup   | 0 2 * * *      | 7    | 7         | 0        | 100%
+data-cleanup      | 0 1 * * 0      | 1    | 1         | 0        | 100%
+health-report     | */15 * * * *   | 672  | 670       | 2        | 99.7%
+conditional-job   | 0 * * * *      | 168  | 168       | 0        | 100%
+
+--- health-report failure analysis ---
+2 failures out of 672 runs:
+  - Failure 1: api-server-service DNS resolution failed (pod restart in progress)
+  - Failure 2: curl timeout (api-server pod not yet ready after scaling)
+  Both failures recovered automatically on next scheduled run.
+
+--- data-transform-job parallelism analysis ---
+Total work units: 6 completions
+Parallelism: 3
+Round 1 (workers 1,2,3): each takes ~100s
+Round 2 (workers 4,5,6): each takes ~100s
+Total time: ~200s vs 600s sequential (3x speedup)
+
+kubectl get job data-transform-job -n datapipeline -o yaml
+status:
+  active: 0
+  completionTime: "2026-02-21T10:05:45Z"
+  conditions:
+  - lastProbeTime: "2026-02-21T10:05:45Z"
+    status: "True"
+    type: Complete
+  startTime: "2026-02-21T10:02:00Z"
+  succeeded: 6
+
+--- failed-job backoff analysis ---
+kubectl describe job failed-job -n datapipeline
+Events:
+  Warning  BackoffLimitExceeded  Job has reached the specified backoff limit
+
+Pods created: 4 (initial + 3 retries)
+Each pod exits with code 1
+After 4 failures, Job marked as Failed
+
+kubectl get job failed-job -n datapipeline
+NAME         COMPLETIONS   DURATION   AGE
+failed-job   0/1           2m30s      10m

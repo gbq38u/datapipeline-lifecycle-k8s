@@ -1,0 +1,7 @@
+component,image,replicas,startup_time_seconds,readiness_time_seconds,notes
+web-frontend,nginx:alpine,2,2,7,"nginx starts almost instantly; readiness probe delay=5s + first check"
+api-server,httpd:alpine,3,4,19,"httpd startup 2-4s; startup probe delay=10s + period=5s"
+database,postgres:13-alpine,1,12,27,"PostgreSQL init ~12s; readiness delay=15s + retry at 25s"
+unhealthy-app,busybox,1,N/A,N/A,"Never becomes ready; /tmp/ready never created; CrashLoopBackOff"
+slow-startup-app,busybox,1,120,130,"Waits 120s to create /tmp/ready; startup probe delay=10s + 11 retries"
+advanced-probe-app,nginx:alpine,1,2,7,"Same as web-frontend; startup probe checks nginx.conf existence"

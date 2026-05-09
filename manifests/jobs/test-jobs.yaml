@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failed-job
+  namespace: datapipeline
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: failed-job
+          image: busybox
+          command:
+            - sh
+            - -c
+            - echo 'Starting job...'; sleep 10; echo 'Job failed'; exit 1

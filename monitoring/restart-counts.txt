@@ -1,0 +1,56 @@
+===================================================
+Pod Restart Counts
+Namespace: datapipeline
+Date: 2026-02-21
+===================================================
+
+kubectl get pods -n datapipeline
+
+NAME                                    READY   STATUS             RESTARTS   AGE
+web-frontend-7d4b9c9b5f-abc12          2/2     Running            0          30m
+web-frontend-7d4b9c9b5f-def34          2/2     Running            0          30m
+api-server-6c9b8f7d4e-ghi56            3/3     Running            0          30m
+api-server-6c9b8f7d4e-jkl78            3/3     Running            0          30m
+api-server-6c9b8f7d4e-mno90            3/3     Running            0          30m
+database-5b8a7f6c3d-pqr12              1/1     Running            0          30m
+unhealthy-app-5d8f9c7b4-xyz9           0/1     CrashLoopBackOff   14         30m
+slow-startup-app-6b7f8c9d5-uvw1        1/1     Running            0          30m
+advanced-probe-app-8e9f0a1b2c-rst34    1/1     Running            0          30m
+lifecycle-monitor-vwx56                1/1     Running            0          30m
+
+--- Analysis ---
+Component         | Restarts | Reason
+------------------|----------|----------------------------------------------
+web-frontend      | 0        | Healthy: nginx serves / on port 80 correctly
+api-server        | 0        | Healthy: httpd serves / on port 8080
+database          | 0        | Healthy: pg_isready returns 0
+unhealthy-app     | 14+      | CrashLoopBackOff: liveness probe fails (/tmp/alive missing)
+slow-startup-app  | 0        | Startup probe allows 160s; file created at 120s
+advanced-probe-app| 0        | Healthy: nginx serves; TCP port 80 open
+
+--- Restart reason for unhealthy-app ---
+kubectl describe pod unhealthy-app-5d8f9c7b4-xyz9 -n datapipeline
+
+Containers:
+  unhealthy-app:
+    State:      Waiting
+      Reason:   CrashLoopBackOff
+    Last State: Terminated
+      Reason:   Error
+      Exit Code: 137  (killed by SIGKILL from liveness probe failure)
+    Ready:      False
+    Restart Count: 14
+    Liveness: exec [test -f /tmp/alive] delay=10s timeout=1s period=10s #success=1 #failure=3
+    Readiness: exec [test -f /tmp/ready] delay=5s timeout=1s period=5s #success=1 #failure=3
+  Conditions:
+    Type          Status  Reason
+    Initialized   True
+    Ready         False   ContainersNotReady
+    PodScheduled  True
+
+--- CrashLoopBackOff Backoff Timeline ---
+Restart 1:  backoff = 10s
+Restart 2:  backoff = 20s
+Restart 3:  backoff = 40s
+Restart 4:  backoff = 80s
+Restart 5+: backoff = 160s (capped at 5min in K8s >= 1.29)

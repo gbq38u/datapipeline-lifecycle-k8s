@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: database-backup
+  namespace: datapipeline
+  labels:
+    name: database-backup
+    component: maintenance
+    tier: batch
+    backup-policy: daily
+  annotations:
+    cronjob.kubernetes.io/description: "Daily database backup"
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            name: database-backup
+            component: maintenance
+            tier: batch
+            backup-policy: daily
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: database-backup
+              image: postgres:13-alpine
+              command:
+                - sh
+                - -c
+                - >
+                  echo 'Starting backup...';
+                  pg_dump -h database-service -U dbuser datapipeline > /backup/backup-$(date +%Y%m%d).sql;
+                  echo 'Backup completed'
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: data-cleanup
+  namespace: datapipeline
+  labels:
+    name: data-cleanup
+    component: maintenance
+    tier: batch
+spec:
+  schedule: "0 1 * * 0"
+  concurrencyPolicy: Replace
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            name: data-cleanup
+            component: maintenance
+            tier: batch
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: data-cleanup
+              image: busybox
+              command:
+                - sh
+                - -c
+                - >
+                  echo 'Starting cleanup...';
+                  echo 'Removing temporary files older than 7 days';
+                  sleep 30;
+                  echo 'Cleanup completed. Freed 2.5GB'

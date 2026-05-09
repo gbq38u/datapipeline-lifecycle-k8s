@@ -1,0 +1,60 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-import-job
+  namespace: datapipeline
+  labels:
+    app.kubernetes.io/name: data-import
+    app.kubernetes.io/component: batch
+    tier: batch
+    data-sensitivity: internal
+  annotations:
+    job.kubernetes.io/description: "Import customer data from external source"
+spec:
+  completions: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: data-import
+        app.kubernetes.io/component: batch
+        tier: batch
+        data-sensitivity: internal
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: data-import
+          image: busybox
+          command:
+            - sh
+            - -c
+            - echo 'Starting data import...'; sleep 60; echo 'Data import completed'; echo 'Processed 10000 records'
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-transform-job
+  namespace: datapipeline
+  labels:
+    app.kubernetes.io/name: data-transform
+    app.kubernetes.io/component: batch
+    tier: batch
+    data-sensitivity: internal
+spec:
+  parallelism: 3
+  completions: 6
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: data-transform
+        app.kubernetes.io/component: batch
+        tier: batch
+        data-sensitivity: internal
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: data-transform
+          image: busybox
+          command:
+            - sh
+            - -c
+            - echo 'Starting data transformation...'; for i in $(seq 1 5); do echo Processing batch $i; sleep 20; done; echo 'Transformation completed'
