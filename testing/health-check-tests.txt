@@ -1,0 +1,95 @@
+Name:                   unhealthy-app
+Namespace:              datapipeline
+CreationTimestamp:      Fri, 03 Apr 2026 15:17:11 +0300
+Labels:                 <none>
+Annotations:            deployment.kubernetes.io/revision: 1
+                        documentation: https://wiki.com
+                        maintainer: xtemple@gmail.com
+                        runbook: https://runbook.com
+Selector:               app=unhealthy-app
+Replicas:               1 desired | 1 updated | 1 total | 0 available | 1 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=unhealthy-app
+  Containers:
+   unhealthy-app:
+    Image:      busybox:latest
+    Port:       <none>
+    Host Port:  <none>
+    Command:
+      sh
+      -c
+      sleep 30; echo 'App started'; sleep 60; echo 'App becoming unhealthy'; exit 1
+    Limits:
+      cpu:     100m
+      memory:  128Mi
+    Requests:
+      cpu:         100m
+      memory:      128Mi
+    Liveness:      exec [sh -c test -f /tmp/alive] delay=10s timeout=1s period=10s #success=1 #failure=3
+    Readiness:     exec [sh -c test -f /tmp/ready] delay=5s timeout=1s period=5s #success=1 #failure=3
+    Environment:   <none>
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      False   MinimumReplicasUnavailable
+  Progressing    False   ProgressDeadlineExceeded
+OldReplicaSets:  <none>
+NewReplicaSet:   unhealthy-app-75f958577b (1/1 replicas created)
+Events:          <none>
+
+
+нет доступных реплик. Deployment создан, но Pod не готов принимать трафик.
+
+~ ❯ kubectl describe deployment slow-startup-app -n datapipeline                                                                                                                                                                                                                                  at ○ minikube at 17:34:41
+Name:                   slow-startup-app
+Namespace:              datapipeline
+CreationTimestamp:      Fri, 03 Apr 2026 15:17:11 +0300
+Labels:                 <none>
+Annotations:            deployment.kubernetes.io/revision: 1
+                        documentation: https://wiki.com
+                        maintainer: xtemple@gmail.com
+                        runbook: https://runbook.com
+Selector:               app=slow-startup-app
+Replicas:               1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=slow-startup-app
+  Containers:
+   slow-startup-app:
+    Image:      busybox:latest
+    Port:       <none>
+    Host Port:  <none>
+    Command:
+      sh
+      -c
+      sleep 120; touch /tmp/ready; sleep 3600
+    Limits:
+      cpu:     100m
+      memory:  128Mi
+    Requests:
+      cpu:         100m
+      memory:      128Mi
+    Readiness:     exec [sh -c test -f /tmp/ready] delay=5s timeout=1s period=5s #success=1 #failure=3
+    Startup:       exec [sh -c test -f /tmp/ready] delay=10s timeout=1s period=10s #success=1 #failure=15
+    Environment:   <none>
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Progressing    True    NewReplicaSetAvailable
+  Available      True    MinimumReplicasAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   slow-startup-app-5b6765bdff (1/1 replicas created)
+Events:          <none>

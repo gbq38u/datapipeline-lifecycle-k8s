@@ -1,0 +1,4 @@
+│       "reason": "Pulled",                                                                                                                                                                                                                                                                                                │
+│       "message": "(combined from similar events): Successfully pulled image \"busybox:latest\" in 1.024s (1.024s including waiting). Image size: 4421262 bytes.",                                                                                                                                                        │
+│       "lastTimestamp": "2026-04-07T14:39:26Z",                                                                                                                                                                                                                                                                           │
+│       "type": "Normal",  
