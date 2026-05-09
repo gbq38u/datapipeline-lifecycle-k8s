@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: batch-monitoring
+  namespace: datapipeline
+spec:
+  type: ClusterIP
+  selector:
+    tier: batch
+  ports:
+    - port: 9090
+      targetPort: 9090

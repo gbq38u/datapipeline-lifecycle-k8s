@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unhealthy-app
+  namespace: datapipeline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: unhealthy-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: unhealthy-app
+    spec:
+      containers:
+        - name: unhealthy-app
+          image: busybox
+          command:
+            - sh
+            - -c
+            - sleep 30; echo 'App started'; sleep 60; echo 'App becoming unhealthy'; exit 1
+          readinessProbe:
+            exec:
+              command:
+                - test
+                - -f
+                - /tmp/ready
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - test
+                - -f
+                - /tmp/alive
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slow-startup-app
+  namespace: datapipeline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: slow-startup-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: slow-startup-app
+    spec:
+      containers:
+        - name: slow-startup-app
+          image: busybox
+          command:
+            - sh
+            - -c
+            - sleep 120; touch /tmp/ready; sleep 3600
+          startupProbe:
+            exec:
+              command:
+                - test
+                - -f
+                - /tmp/ready
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 15
+          readinessProbe:
+            exec:
+              command:
+                - test
+                - -f
+                - /tmp/ready
+            initialDelaySeconds: 5
+            periodSeconds: 5
